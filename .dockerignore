@@ -1,0 +1,9 @@
+.git
+node_modules
+test
+.env
+*.pfx
+*.p12
+*.pem
+*.key
+README.md

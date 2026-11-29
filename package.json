@@ -1,0 +1,14 @@
+{
+  "name": "start-ponte-serpro",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ponte entre a plataforma da Start e o Integra Contador (Serpro), com o certificado e-CNPJ.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node --openssl-legacy-provider src/server.js",
+    "test": "node --openssl-legacy-provider --test test/*.test.js"
+  }
+}
