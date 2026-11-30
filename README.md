@@ -66,6 +66,13 @@ Todos os comandos são rodados no **Cloud Shell**, o terminal que abre dentro do
 2. No topo, clique no seletor de projetos › **Novo projeto**. Nome: `start-ponte-serpro`. Clique em **Criar**.
 3. Selecione o projeto novo e confira, no menu **Faturamento**, se ele está ligado a uma conta de faturamento.
 4. Clique no ícone **Ativar o Cloud Shell** (`>_`), no canto superior direito. Um terminal abre na parte de baixo da tela.
+5. Confira se o Cloud Shell está no projeto certo. O comando abaixo deve mostrar o ID do projeto (`start-ponte-serpro`, às vezes com números no fim):
+
+```bash
+gcloud config get-value project
+```
+
+Se aparecer outro projeto ou nada, rode `gcloud config set project ID_DO_PROJETO`, trocando `ID_DO_PROJETO` pelo ID que aparece no seletor de projetos.
 
 ## 2. Enviar os arquivos para o Cloud Shell
 
@@ -130,6 +137,7 @@ gcloud projects add-iam-policy-binding "$PROJETO" --member="serviceAccount:ponte
 ## 6. Publicar
 
 ```bash
+PROJETO=$(gcloud config get-value project)
 gcloud run deploy ponte-serpro --source . --region southamerica-east1 --service-account "ponte-serpro@$PROJETO.iam.gserviceaccount.com" --allow-unauthenticated --min-instances 0 --max-instances 2 --memory 256Mi --set-secrets "SERPRO_CONSUMER_KEY=serpro-consumer-key:latest,SERPRO_CONSUMER_SECRET=serpro-consumer-secret:latest,SERPRO_CERT_PFX=serpro-cert-pfx:latest,SERPRO_CERT_PASSWORD=serpro-cert-password:latest,PONTE_API_KEY=ponte-api-key:latest"
 ```
 
