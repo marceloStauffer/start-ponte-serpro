@@ -113,6 +113,16 @@ test("erro de autenticação do Serpro vira 502", async () => {
   await assert.rejects(() => s.autenticar(), (e) => e.status === 502);
 });
 
+test("erro de autenticação mostra o motivo do Serpro, sem tokens", async () => {
+  const corpo = JSON.stringify({ error: "invalid_request", error_description: "Certificado não informado", access_token: "SEGREDO" });
+  const t = transporteFalso([{ status: 400, body: corpo }]);
+  const s = criarClienteSerpro(configBase, { transporte: t });
+  await assert.rejects(
+    () => s.autenticar(),
+    (e) => e.message.includes("HTTP 400") && e.message.includes("Certificado não informado") && !e.message.includes("SEGREDO"),
+  );
+});
+
 // ---------- servidor HTTP ----------
 
 async function subir(app) {

@@ -20,6 +20,16 @@ export function requisicaoHttps({ url, method = "POST", headers = {}, body = "",
   });
 }
 
+/** Resume a mensagem de erro do Serpro (até 300 caracteres), sem tokens. */
+export function resumirErro(corpo) {
+  const texto = String(corpo ?? "")
+    .replace(/"(access_token|jwt_token|refresh_token)"\s*:\s*"[^"]*"/g, '"$1":"***"')
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return texto.length > 300 ? `${texto.slice(0, 300)}…` : texto;
+}
+
 export function criarAgente(config) {
   return new https.Agent({
     pfx: config.pfx,
@@ -56,7 +66,12 @@ export function criarClienteSerpro(config, { transporte = requisicaoHttps, agora
       body: "grant_type=client_credentials",
     });
     if (res.status !== 200) {
-      throw Object.assign(new Error(`Serpro recusou a autenticação (HTTP ${res.status}).`), { status: 502 });
+      // A resposta de erro da autenticação não traz dados fiscais; mostra o motivo para o diagnóstico.
+      const motivo = resumirErro(res.body);
+      throw Object.assign(
+        new Error(`Serpro recusou a autenticação (HTTP ${res.status})${motivo ? `: ${motivo}` : "."}`),
+        { status: 502 },
+      );
     }
     let dados;
     try {
