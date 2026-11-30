@@ -165,6 +165,16 @@ Depois do teste, cadastre nos segredos do Lovable Cloud (projeto STARTrct_v2):
 
 E apague do Lovable os segredos `SERPRO_CERT_PFX` e `SERPRO_CERT_PASSWORD`. Eles passam a existir só no Google, e o certificado fica guardado num lugar só.
 
+## Testar os códigos dos serviços
+
+O script `scripts/testar-servicos.sh` chama os serviços da fase 1 usando a própria Start como contribuinte (não precisa de procuração). Mostra só a situação e as mensagens do Serpro, sem os dados fiscais. Cada chamada é cobrada pelo Serpro.
+
+```bash
+bash scripts/testar-servicos.sh
+```
+
+**Atenção:** a ponte e a plataforma nunca devem abrir o detalhe de uma mensagem da caixa postal. Abrir o detalhe registra a ciência do contribuinte e pode iniciar a contagem de prazo de uma intimação. A plataforma só lista as mensagens e avisa das novas.
+
 ## Atualizar a ponte
 
 Envie o zip novo para o Cloud Shell e repita os passos 2 (o unzip) e 6.

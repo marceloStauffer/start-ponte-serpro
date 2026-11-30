@@ -48,6 +48,12 @@ function lerCorpo(req) {
   });
 }
 
+/** Lê o tempo de espera do ETag do Serpro, no formato "tempoEspera:4000" (milissegundos). */
+export function lerTempoEspera(etag) {
+  const m = String(etag ?? "").match(/tempoEspera\s*:\s*(\d+)/i);
+  return m ? Number(m[1]) : undefined;
+}
+
 /** Mostra só o começo e o fim do documento, para o log não expor o CPF/CNPJ inteiro. */
 export function mascarar(numero) {
   const n = String(numero ?? "").replace(/[^0-9A-Za-z]/g, "");
@@ -115,14 +121,24 @@ export function criarApp({ config, serpro, log = (o) => console.log(JSON.stringi
       const r = await serpro.chamar(operacao, pedido);
       registro.status = r.status;
       registro.serproStatus = r.status;
-      let corpo;
-      try {
-        corpo = JSON.parse(r.body);
-      } catch {
-        corpo = { bruto: r.body };
+      let corpo = null;
+      if (r.body) {
+        try {
+          corpo = JSON.parse(r.body);
+        } catch {
+          corpo = { bruto: r.body };
+        }
       }
+      // Serviços assíncronos (ex.: SITFIS) respondem 204 e informam a espera no ETag ("tempoEspera:4000").
+      const etag = r.headers?.etag ? String(r.headers.etag) : undefined;
+      const tempoEsperaMs = lerTempoEspera(etag);
       // Repassa a resposta do Serpro como veio, com o status HTTP original.
-      return responder(res, 200, { serproStatus: r.status, resposta: corpo });
+      return responder(res, 200, {
+        serproStatus: r.status,
+        ...(etag ? { etag } : {}),
+        ...(tempoEsperaMs !== undefined ? { tempoEsperaMs } : {}),
+        resposta: corpo,
+      });
     } catch (e) {
       const status = e.status && e.status >= 400 && e.status < 600 ? e.status : 502;
       registro.status = status;

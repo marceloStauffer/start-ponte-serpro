@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { lerServicosPermitidos } from "../src/config.js";
 import { identificar, criarClienteSerpro } from "../src/serpro.js";
-import { criarApp, chaveConfere, servicoPermitido, mascarar } from "../src/app.js";
+import { criarApp, chaveConfere, servicoPermitido, mascarar, lerTempoEspera } from "../src/app.js";
 
 const configBase = {
   chavePonte: "chave-de-teste-123",
@@ -182,6 +182,34 @@ test("servidor: repassa a consulta, bloqueia Declarar e não loga o documento in
     const texto = JSON.stringify(logs);
     assert.ok(!texto.includes("70044172000142"), "o log não pode ter o CNPJ inteiro");
     assert.ok(texto.includes("70***42"));
+  } finally {
+    await srv.fechar();
+  }
+});
+
+test("lê o tempo de espera do ETag", () => {
+  assert.equal(lerTempoEspera('"tempoEspera:4000"'), 4000);
+  assert.equal(lerTempoEspera("tempoEspera: 2500"), 2500);
+  assert.equal(lerTempoEspera(undefined), undefined);
+});
+
+test("servidor: repassa 204 com ETag e tempo de espera", async () => {
+  const serpro = {
+    autenticar: async () => ({ expiraEmSegundos: 3600 }),
+    chamar: async () => ({ status: 204, headers: { etag: '"tempoEspera:4000"' }, body: "" }),
+  };
+  const srv = await subir(criarApp({ config: configBase, serpro, log: () => {} }));
+  try {
+    const r = await fetch(`${srv.url}/v1/Emitir`, {
+      method: "POST",
+      headers: { Authorization: "Bearer chave-de-teste-123", "Content-Type": "application/json" },
+      body: JSON.stringify({ contribuinte: "70044172000142", idSistema: "SITFIS", idServico: "X" }),
+    });
+    const j = await r.json();
+    assert.equal(j.serproStatus, 204);
+    assert.equal(j.tempoEsperaMs, 4000);
+    assert.equal(j.etag, '"tempoEspera:4000"');
+    assert.equal(j.resposta, null);
   } finally {
     await srv.fechar();
   }
